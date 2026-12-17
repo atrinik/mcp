@@ -1,5 +1,9 @@
 # Maintained external MCP profiles
 
+> **Historical design record.** Written while the MCP server lived in
+> `atrinik/atrinik`, whose `./atrinik` workspace CLI is retired. Issue links
+> point at that repository. Current operation: [MCP_CONTEXT.md](MCP_CONTEXT.md).
+
 ## Decision and scope
 
 Issue [#354](https://github.com/atrinik/atrinik/issues/354) evaluates maintained

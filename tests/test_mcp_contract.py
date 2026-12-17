@@ -49,14 +49,6 @@ class McpContractTests(unittest.TestCase):
             dirty_fingerprint=None,
         )
 
-    def test_invalid_local_provider_is_a_safe_contract_failure(self) -> None:
-        for error in (OSError("private path"), ValueError("private descriptor")):
-            with mock.patch("atrinik_workspace.mcp_contract.collect_inventory", side_effect=error):
-                with self.assertRaises(ContractError) as raised:
-                    validate_contract()
-                self.assertEqual(raised.exception.code, "INVALID_GUIDANCE")
-                self.assertNotIn("private", str(raised.exception))
-
     def test_versioned_contract_is_complete_and_within_context_budget(self) -> None:
         result = validate_contract()
         self.assertEqual(result["schemas"], 2)
@@ -575,10 +567,6 @@ class McpContractTests(unittest.TestCase):
             .read_text(encoding="utf-8")
             .split()
         )
-        readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
-        architecture = " ".join(
-            (ROOT / "docs/ARCHITECTURE.md").read_text(encoding="utf-8").split()
-        )
         for marker in {
             "MCP Roots are deprecated and informational",
             "direct `./atrinik`, repository CLI, `rg`, Git, `gh`, and browser workflows",
@@ -589,11 +577,6 @@ class McpContractTests(unittest.TestCase):
         }:
             with self.subTest(marker=marker):
                 self.assertIn(marker, documentation)
-        for marker in ("context server", "revision-aware search", "separate runtime server",
-                       "activation remain optional", "remaining adoption evidence"):
-            with self.subTest(marker=marker):
-                self.assertIn(marker, readme)
-        self.assertIn("tool annotations, prompts, and confirmation UI", architecture)
 
     def test_command_reports_validation_and_safe_failures(self) -> None:
         stdout = io.StringIO()

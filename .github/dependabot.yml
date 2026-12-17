@@ -1,0 +1,32 @@
+version: 2
+
+# One Dependabot pull request per month, on the 1st at 06:00 America/Chicago,
+# the time chosen for every atrinik and seraphinastudios repository. The
+# multi-ecosystem group puts the GitHub Actions and Docker base-image updates
+# in that one pull request. Security updates do not wait for this schedule.
+multi-ecosystem-groups:
+  monthly:
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: America/Chicago
+    commit-message:
+      prefix: build(deps)
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    patterns: ["*"]
+    multi-ecosystem-group: monthly
+    cooldown:
+      default-days: 7
+    assignees:
+      - zoeyrose
+  - package-ecosystem: docker
+    directory: /deploy/mcp
+    patterns: ["*"]
+    multi-ecosystem-group: monthly
+    cooldown:
+      default-days: 7
+    assignees:
+      - zoeyrose

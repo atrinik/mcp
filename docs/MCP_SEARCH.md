@@ -1,16 +1,16 @@
 # Bounded MCP source search
 
 `atrinik_workspace.mcp_search` is the search engine behind the local Atrinik
-context server. It searches only source snapshots that the wrapper has already
-resolved from the canonical component manifest and a configured profile or
+context server. It searches only source snapshots that the context service has
+already resolved from the canonical component manifest and a configured profile or
 worktree selector. A tool request cannot provide a host path, add a repository,
 enable network access, or cause an index to persist.
 
 ## Host prerequisite
 
 Install `ripgrep` (`rg`) on the Linux host running this adapter. Ubuntu/Debian
-hosts can use `sudo apt-get install ripgrep`. The wrapper test-shard workflow
-installs it explicitly rather than assuming it is in the hosted runner image.
+hosts can use `sudo apt-get install ripgrep`. The CI workflow installs it
+explicitly rather than assuming it is in the hosted runner image.
 A missing executable returns `UNSUPPORTED_OPERATION`; it never changes the
 source selection or falls back to a broader filesystem scan.
 

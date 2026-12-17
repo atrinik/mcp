@@ -1,5 +1,9 @@
 # MCP information-access safety and measurement contract
 
+> **Historical design record.** Written while the MCP server lived in
+> `atrinik/atrinik`, whose `./atrinik` workspace CLI is retired. Issue links
+> point at that repository. Current operation: [MCP_CONTEXT.md](MCP_CONTEXT.md).
+
 ## Status and scope
 
 This document defines the common contract for Atrinik-owned MCP servers and

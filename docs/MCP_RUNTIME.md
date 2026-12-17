@@ -1,5 +1,9 @@
 # Opt-in runtime publication observations
 
+> **Inactive.** This adapter reads topology publications that the retired
+> `./atrinik` workspace CLI wrote. Nothing produces them any more, and the
+> published image does not register these tools.
+
 `atrinik_workspace.mcp_runtime.RuntimeService` is a separate, disabled-default
 adapter for approved wrapper topology publications. The context server does not
 register its two tools automatically. A trusted host supplies `RuntimeApproval`

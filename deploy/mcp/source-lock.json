@@ -1,130 +1,130 @@
 {
-  "schema_version": 1,
-  "wrapper": {
-    "repository": "atrinik/atrinik",
+  "schema_version": 2,
+  "root": {
+    "repository": "atrinik/mcp",
     "branch": "main",
-    "commit": "9ac6f831ea0c9fab094e74de1325cd96b7651e40"
+    "commit": "d81f97935833d14e4692502f211c5a6d624a2fef"
   },
   "checkouts": [
     {
       "repository": "atrinik/client",
       "path": "client",
       "branch": "main",
-      "commit": "c4e7db9fbfc1bbe08ef918a1fb65e30eea31aa29"
+      "commit": "c06e04b8e35de93390121adaef1c158577667ebc"
     },
     {
       "repository": "atrinik/server",
       "path": "server",
       "branch": "main",
-      "commit": "24f000490c9ca0984302c8e7bef4a621db760b7c"
+      "commit": "6ea05d6ec2379543e5c8773f443d12c8d7729bdc"
     },
     {
       "repository": "atrinik/protocol",
       "path": "protocol",
       "branch": "main",
-      "commit": "ee4a686223218f616f43c8191e461c122f34b0c1"
+      "commit": "42281844a78f3570add61eb99afb2374525af967"
     },
     {
-      "repository": "atrinik/editor",
+      "repository": "seraphinastudios/tilewright-editor",
       "path": "editor",
       "branch": "main",
-      "commit": "28f43af6c953c744985a3400ade34819aa221225"
+      "commit": "25b8a8fd26a76fd552cfa030ba15d1c97dde6dc6"
     },
     {
-      "repository": "atrinik/renderer",
+      "repository": "seraphinastudios/tilewright-renderer",
       "path": "renderer",
       "branch": "main",
-      "commit": "f0effa3877fb61a46be3c292c5e80dd17f1d170e"
+      "commit": "fa4ba831d969e8ad512573d5ba843c9ee935bebc"
     },
     {
       "repository": "atrinik/content-toolkit",
       "path": "content-toolkit",
       "branch": "main",
-      "commit": "49948bb66660d53434f72028e6e0f57fe0560f67"
+      "commit": "aeb6c1518041840c3e7a9cafe72ae172746c2c85"
     },
     {
       "repository": "atrinik/website",
       "path": "website",
       "branch": "main",
-      "commit": "6415184e0e85db0d9deb275f16d5e0335200f5c9"
+      "commit": "2dcecd872b4eaedc1531aa126928a282e1e48318"
     },
     {
       "repository": "atrinik/content",
       "path": "content",
       "branch": "main",
-      "commit": "d5fc39f1dcb8b031b3302d499c59975a548849b9"
+      "commit": "b76f17e2663426470d78eb1df9eb012d599f5a7c"
     },
     {
       "repository": "atrinik/sound",
       "path": "sound",
       "branch": "main",
-      "commit": "d0561bf9ff8dc88836818dbe602a5a256c6c0e3f"
+      "commit": "d055f3e79ce46c3c5aa2eed35380706b72c6d6fe"
     },
     {
       "repository": "atrinik/resources",
       "path": "resources",
       "branch": "main",
-      "commit": "bff12778a2181b15c12393b63e4761fd568c8693"
+      "commit": "85325e0a1fe23acf76f53c0b5a11ad59fc78de3d"
     },
     {
       "repository": "atrinik/metaserver-worker",
       "path": "metaserver-worker",
       "branch": "main",
-      "commit": "ca72fe8b2ec459edd5eb7bf48c9a1932b0e20c91"
+      "commit": "b57c692349b497019a478d592a5b9a3ff82000a4"
     },
     {
       "repository": "atrinik/devcontainer",
       "path": "devcontainer",
       "branch": "main",
-      "commit": "960b41ced51418892f18fc157373d89444c843db"
+      "commit": "79bea0b57800e28cb8d3cf4042ba7793940060f7"
     },
     {
       "repository": "atrinik/github-settings",
       "path": "github-settings",
       "branch": "main",
-      "commit": "a86ece2526817f64191a13387bd324401f081c6b"
+      "commit": "fbac14840088477eab655f4a90d1710a14154fbf"
     },
     {
       "repository": "atrinik/observatory",
       "path": "observatory",
       "branch": "main",
-      "commit": "2a0de4e9ab7b2fe42a63c27441d2174e3e506ce8"
+      "commit": "aabfa721af0e1b2de8e505179d091eb748843331"
     },
     {
       "repository": "atrinik/deploy-control",
       "path": "deploy-control",
       "branch": "main",
-      "commit": "cc2fa4428bc7daeebd1946b8e939aa6157b24bc8"
+      "commit": "5ce867c4f1a0b41243b0612587cd16b3a9dc3dd9"
     },
     {
       "repository": "atrinik/web-platform",
       "path": "web-platform",
       "branch": "main",
-      "commit": "08fc2333e4def7c1140ae088c570f97a415e03b0"
+      "commit": "c60a111413dce8516aaabcf8dc4ef1bd7fa022f2"
     },
     {
       "repository": "atrinik/pathfinder",
       "path": "pathfinder",
       "branch": "main",
-      "commit": "1679d8704192815df7c609ebecd0ee936bc9de79"
+      "commit": "f49b1a6ee15cbef531a4c490ed3b0b4afe200ae6"
     },
     {
       "repository": "atrinik/classic",
       "path": "classic",
       "branch": "main",
-      "commit": "9e2bdf94d31a9e725e0cba0daddd509a8119d553"
+      "commit": "03512bf0d59757dd4ae03ae11f2f102188e775de"
     },
     {
       "repository": "atrinik/playtester",
       "path": "playtester",
       "branch": "main",
-      "commit": "3d7dec4333fe73f9cf497c493abb79453ad28e59"
+      "commit": "11a7bfb4d7a62d36d6f4bac5d4609f67992f7f3a"
     },
     {
       "repository": "atrinik/tools",
       "path": "tools",
       "branch": "main",
-      "commit": "d95e2b893c9a4db834afb16249ee1a02ffa8de25"
+      "commit": "c3cc3a4dbd21b1da12066a1fe2c65ed32fa73253"
     }
   ]
 }

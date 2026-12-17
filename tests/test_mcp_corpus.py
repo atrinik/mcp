@@ -24,6 +24,24 @@ class CorpusTests(unittest.TestCase):
         self.assertEqual(len(rows), 21)
         self.assertEqual(rows[0]['path'], '.')
 
+    def test_root_is_this_repository_and_transfers_stay_at_their_paths(self):
+        self.assertEqual(self.lock['root']['repository'], 'atrinik/mcp')
+        for field, value in [('repository', 'atrinik/atrinik'), ('branch', 'other')]:
+            lock = copy.deepcopy(self.lock)
+            lock['root'][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                corpus.validate(lock)
+        by_path = {row['path']: row for row in self.lock['checkouts']}
+        self.assertEqual(by_path['editor']['repository'], 'seraphinastudios/tilewright-editor')
+        self.assertEqual(by_path['renderer']['repository'], 'seraphinastudios/tilewright-renderer')
+        for path, repository in [('editor', 'atrinik/editor'), ('client', 'seraphinastudios/tilewright-editor')]:
+            lock = copy.deepcopy(self.lock)
+            next(row for row in lock['checkouts'] if row['path'] == path)['repository'] = repository
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                corpus.validate(lock)
+        with self.assertRaises(ValueError):
+            corpus.fetch(Path('/nonexistent/x'), 'atrinik/atrinik', 'a' * 40)
+
     def test_untrusted_origins_paths_and_pins_rejected(self):
         for field, value in [('repository', 'https://user:secret@github.com/atrinik/client'),
                              ('repository', 'private/client'), ('path', '../secrets'),
@@ -38,7 +56,7 @@ class CorpusTests(unittest.TestCase):
 
     def test_private_fields_and_duplicate_components_rejected(self):
         lock = copy.deepcopy(self.lock)
-        lock['wrapper']['local_path'] = '/private/host'
+        lock['root']['local_path'] = '/private/host'
         with self.assertRaises(ValueError):
             corpus.validate(lock)
         self.lock['checkouts'][0] = self.lock['checkouts'][1]

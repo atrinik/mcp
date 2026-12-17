@@ -194,7 +194,7 @@ class ServerTests(unittest.TestCase):
     def test_external_skill_metadata_does_not_fabricate_resource_uris(self):
         descriptor = self.root / ".agents/skill-provider.json"
         descriptor.parent.mkdir()
-        descriptor.write_bytes((fixture.REPOSITORY / ".agents/skill-provider.json").read_bytes())
+        descriptor.write_bytes((fixture.REPOSITORY / "tests/fixtures/wrapper-skill-provider.json").read_bytes())
         fixture.git(self.root, "add", ".")
         fixture.git(self.root, "commit", "-m", "external provider")
         response = self.server.handle(request("tools/call", name="context_guidance", arguments={}))

@@ -15,11 +15,20 @@ import re
 import subprocess
 
 NAMES = frozenset('client server protocol editor renderer content-toolkit website content sound resources metaserver-worker devcontainer github-settings observatory deploy-control web-platform pathfinder classic playtester tools'.split())
+# Transferred with their GitHub repository IDs; admitted only at their own path.
+TRANSFERRED = {'editor': 'seraphinastudios/tilewright-editor',
+               'renderer': 'seraphinastudios/tilewright-renderer'}
+# The manifest (components.json) lives at the corpus root, in this repository.
+ROOT_REPOSITORY = 'atrinik/mcp'
 SHA = re.compile(r'[0-9a-f]{40}\Z')
 
 
+def repository_for(name):
+    return TRANSFERRED.get(name, 'atrinik/' + name)
+
+
 def validate(lock):
-    if set(lock) != {'schema_version', 'wrapper', 'checkouts'} or lock['schema_version'] != 1:
+    if set(lock) != {'schema_version', 'root', 'checkouts'} or lock['schema_version'] != 2:
         raise ValueError('invalid source lock')
     rows = lock['checkouts']
     if not isinstance(rows, list) or len(rows) != len(NAMES):
@@ -29,21 +38,21 @@ def validate(lock):
         if set(row) != {'repository', 'path', 'branch', 'commit'}:
             raise ValueError('unexpected source lock fields')
         name = row['path']
-        if name not in NAMES or name in seen or row['repository'] != 'atrinik/' + name:
+        if name not in NAMES or name in seen or row['repository'] != repository_for(name):
             raise ValueError('unsafe source origin or destination')
         if row['branch'] != 'main' or not isinstance(row['commit'], str) or not SHA.fullmatch(row['commit']):
             raise ValueError('full source commit required')
         seen.add(name)
-    wrapper = lock['wrapper']
-    if (set(wrapper) != {'repository', 'branch', 'commit'} or wrapper['repository'] != 'atrinik/atrinik'
-            or wrapper['branch'] != 'main' or not isinstance(wrapper['commit'], str)
-            or not SHA.fullmatch(wrapper['commit'])):
-        raise ValueError('invalid wrapper corpus pin')
-    return [dict(wrapper, path='.'), *rows]
+    root = lock['root']
+    if (set(root) != {'repository', 'branch', 'commit'} or root['repository'] != ROOT_REPOSITORY
+            or root['branch'] != 'main' or not isinstance(root['commit'], str)
+            or not SHA.fullmatch(root['commit'])):
+        raise ValueError('invalid manifest root pin')
+    return [dict(root, path='.'), *rows]
 
 
 def fetch(destination, repository, commit, *, branch='main'):
-    if (repository not in {'atrinik/' + name for name in NAMES | {'atrinik'}}
+    if (repository not in {repository_for(name) for name in NAMES} | {ROOT_REPOSITORY}
             or branch != 'main' or not isinstance(commit, str) or not SHA.fullmatch(commit)):
         raise ValueError('invalid public source pin')
     # Construct the entire environment; inherited proxies, URL rewrites, credential

@@ -1,20 +1,28 @@
-# Read-only workspace context
+# Read-only source context
 
-The wrapper owns `atrinik_workspace.mcp_context`: one result-producing API used
-by its JSON CLI and MCP bindings. It reuses
-`Manifest.from_value`, canonical profile validation, and the wrapper Git
-worktree parser. It never constructs the operational `Workspace`: that
-constructor creates leases and may backfill references. Inspection does not
-invoke `Paths.ensure`, profile resolution that creates directories, or runtime
-commands.
+`atrinik_workspace.mcp_context` is one result-producing API used by its JSON
+CLI and the MCP bindings. It reads the component manifest (`components.json`
+at the corpus root) and Git worktree inventories with the small, read-only
+reader in `atrinik_workspace.manifest`. It never creates directories,
+profiles, worktrees or runtime state.
+
+The corpus root is a checkout of this repository (`atrinik/mcp`), which owns
+`components.json`; each component checkout sits under it at its manifest path.
+Snapshots taken before the move have the retired `atrinik/atrinik` wrapper at
+the root, and that origin is still accepted there. Profiles are the manifest's
+two stacks, `default` and `classic`, with every component at its primary
+checkout. Profile files from the retired `./atrinik` CLI are not read.
 
 ## Docker quickstart for Codex
 
 The supported public startup is the published Docker image. The initial
 `linux/amd64` image was built from wrapper commit
 `476cf9dad436ce7b5fb89113c46014fcca3b8f77` and contains a pinned public corpus
-of the wrapper plus 19 component repositories. Anonymous manifest lookup, pull
-and the seven-tool smoke test passed for this exact digest:
+of the wrapper plus 19 component repositories. Images built from this
+repository instead pin `atrinik/mcp` at the root plus the 20 checkouts in
+[`deploy/mcp/source-lock.json`](../deploy/mcp/source-lock.json); each is
+published as `ghcr.io/atrinik/atrinik-mcp:sha-<commit>`. Anonymous manifest
+lookup, pull and the seven-tool smoke test passed for this exact digest:
 
 ```sh
 codex mcp add atrinik -- docker run --rm -i --read-only --network none \
@@ -36,15 +44,14 @@ sessions and explicit legacy wire compatibility without changing this provider.
 
 ## Internal diagnostics
 
-Maintainers can exercise the result API or transport directly from an installed,
-trusted Linux checkout. These commands are diagnostic and test surfaces, not
-supported public startup instructions. The explicit root must be the checkout's
-canonical workspace; external `ATRINIK_WORKSPACE_DIR` layouts fail closed.
+Maintainers can exercise the result API or transport directly against a
+trusted corpus laid out as above. These commands are diagnostic and test
+surfaces, not supported public startup instructions.
 
 ```sh
-python3 -B -m atrinik_workspace.mcp_context --root /absolute/trusted/atrinik describe --profile classic
-python3 -B -m atrinik_workspace.mcp_context --root /absolute/trusted/atrinik resolve --profile classic --component classic-client
-python3 -B -m atrinik_workspace.mcp_server --root /absolute/trusted/atrinik
+python3 -B -m atrinik_workspace.mcp_context --root /absolute/trusted/corpus describe --profile classic
+python3 -B -m atrinik_workspace.mcp_context --root /absolute/trusted/corpus resolve --profile classic --component classic-client
+python3 -B -m atrinik_workspace.mcp_server --root /absolute/trusted/corpus
 ```
 
 `-B` prevents Python import-cache writes. No diagnostic command changes client
@@ -61,7 +68,7 @@ A remote endpoint describes its own pinned sources. Compare repository and commi
 with local Git before applying findings to a checkout. Use local files and Git for
 uncommitted changes or a different revision, and local owner workflows for writes,
 builds and runtime operations. An incomplete search is partial evidence, not proof
-of absence: narrow it or follow an available cursor. `./atrinik`, repository
+of absence: narrow it or follow an available cursor. Repository
 commands, Git and `rg` remain authoritative fallbacks when MCP is unavailable or
 insufficient. Missing checkouts return a stable unavailable error; they are not
 initialized. Connecting a server does not grant mutation or deployment authority.
@@ -72,8 +79,7 @@ selected snapshot tracks a valid `.agents/skill-provider.json`, its
 URI; resolve their immutable provider files using the descriptor. Historical
 snapshots that contain local `.agents/skills` still report those tracked skills.
 An invalid tracked descriptor fails closed. The published image and source locks
-above retain their original snapshot semantics; this code change does not update
-or redeploy them. See [skill provider setup](SKILL_PROVIDER.md).
+above retain their original snapshot semantics.
 
 ## Catalog and identity
 
@@ -87,14 +93,14 @@ Runtime observation is a separately enabled sibling surface.
 
 The seventh tool, `atrinik_search`, routes bounded searches through those exact
 snapshots. Its `selections` array accepts at most eight manifest selectors;
-omitting it selects the wrapper itself. Shared content selected by both profiles
+omitting it selects the manifest root. Shared content selected by both profiles
 is scanned once, while distinct source coordinates remain separate. See
 [source search](MCP_SEARCH.md) for modes and opt-in Git provenance.
 
 Tool inputs are closed JSON Schema objects. Structured results carry the
-contract's coordinate schema, wrapper/provider schema versions, owner,
+contract's coordinate schema, schema and provider versions, owner,
 component, generation, license, profile, freshness and snapshot identity.
-Aggregate results identify their observed wrapper coordinate; worktree records
+Aggregate results identify their observed manifest-root coordinate; worktree records
 carry their own recorded commits. Registry records are observations, not proof
 that an unselected historical checkout remains healthy. An exact `resolve`
 performs the live source checks. The five Classic modules share one physical
@@ -157,7 +163,7 @@ small Linux-only binding instead uses the Python standard library so its
 pre-decode 16-KiB framing, four-request capacity, cancellation and fixed method
 allowlist remain explicit without introducing the SDK's wider transport and
 dependency surface. No SDK code is copied or vendored, and no production
-package is added. The wrapper owns protocol maintenance and conformance tests;
+package is added. This repository owns protocol maintenance and conformance tests;
 re-evaluate the SDK if transport/client support expands.
 
 Requests, scans, subprocess output, resources and results obey contract v1.
@@ -179,15 +185,12 @@ through bounded continuation reads.
 
 ## Validation
 
-Run focused contract and transport checks, then the complete wrapper checks in
-`AGENTS.md` on the integrated revision:
+Run the checks in [AGENTS.md](../AGENTS.md):
 
 ```sh
-python3 -m unittest -v tests.test_mcp_contract tests.test_mcp_context tests.test_mcp_server
+python3 -m unittest discover -s tests -t .
 python3 -m atrinik_workspace.mcp_contract validate
 python3 -m compileall -q atrinik_workspace tests
-python3 -m atrinik_workspace.guidance_inventory --check
-./atrinik manifest validate
 git diff --check
 ```
 
