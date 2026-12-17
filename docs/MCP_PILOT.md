@@ -2,7 +2,8 @@
 
 > **Historical design record.** Written while the MCP server lived in
 > `atrinik/atrinik`, whose `./atrinik` workspace CLI is retired. Issue links
-> point at that repository. Current operation: [MCP_CONTEXT.md](MCP_CONTEXT.md).
+> point at that repository; its open MCP issues moved here in December 2026
+> (#349 to #3, #353 to #4, #354 to #5, #355 to #6), and the old links redirect. Current operation: [MCP_CONTEXT.md](MCP_CONTEXT.md).
 
 This guide supports [issue #353](https://github.com/atrinik/atrinik/issues/353).
 The [information-access contract](MCP_INFORMATION_ACCESS.md) and
