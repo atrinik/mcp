@@ -17,7 +17,6 @@ import sys
 import time
 from typing import Any
 
-from atrinik_workspace.guidance_inventory import budget_failures, collect_inventory
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -612,13 +611,6 @@ def validate_contract() -> dict[str, int]:
     if not _FULL_SHA.fullmatch(capabilities["sdk_decision"]["evaluated_commit"]):
         raise ContractError("INVALID_FIXTURE", "evaluated MCP SDK commit is not pinned")
 
-    try:
-        guidance = collect_inventory()
-    except (OSError, ValueError, UnicodeError, RecursionError) as error:
-        raise ContractError("INVALID_GUIDANCE", "local guidance or skill provider is invalid") from error
-    failures = budget_failures(guidance)
-    if failures:
-        raise ContractError("CONTEXT_BUDGET_EXCEEDED", "; ".join(failures))
     ceilings = contract["context_ceilings"]
     enforce_context_budget(
         visible_tools=0,

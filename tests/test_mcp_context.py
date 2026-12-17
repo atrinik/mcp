@@ -20,7 +20,7 @@ def git(path, *args):
     return subprocess.run(["git", "-C", str(path), *args], check=True, capture_output=True).stdout.decode().strip()
 
 
-def repository(path, owner="atrinik/atrinik"):
+def repository(path, owner="atrinik/mcp"):
     path.mkdir(parents=True, exist_ok=True)
     git(path, "init", "-b", "main")
     git(path, "config", "user.name", "Synthetic Fixture")
@@ -152,14 +152,15 @@ class ContextFixture(unittest.TestCase):
         with patch.object(self.service, "_registry", return_value=(records, "registry-v2")):
             self.assertCode("STALE_CURSOR", lambda: self.service.list_worktrees(page_size=50, cursor=initial["next_cursor"]))
 
-    def test_malformed_profile_does_not_hide_healthy_profiles(self):
+    def test_profiles_are_the_manifest_stacks_and_profile_files_are_ignored(self):
         profiles = self.root / "workspace/profiles"
         profiles.mkdir(parents=True)
         (profiles / "broken.json").write_text("not json")
+        (profiles / "custom.json").write_text("{}")
         page = self.service.list_profiles()
-        self.assertTrue(page["incomplete"])
-        self.assertIn("default", [row.get("name") for row in page["items"]])
-        self.assertEqual(sum(row["incomplete"] for row in page["items"]), 1)
+        self.assertFalse(page["incomplete"])
+        self.assertEqual([row["name"] for row in page["items"]], ["classic", "default"])
+        self.assertCode("INCOMPLETE", lambda: self.service.describe("custom"))
 
     def test_cancelled_and_detached_observations(self):
         event = threading.Event()
@@ -210,7 +211,7 @@ class ContextFixture(unittest.TestCase):
         self.assertEqual(result["skills"], [legacy])
         self.assertIsNone(result["external_skill_provider"])
         descriptor = self.root / ".agents/skill-provider.json"
-        descriptor.write_bytes((REPOSITORY / ".agents/skill-provider.json").read_bytes())
+        descriptor.write_bytes((REPOSITORY / "tests/fixtures/wrapper-skill-provider.json").read_bytes())
         # An untracked descriptor cannot alter a snapshot's workflow routing.
         self.assertIsNone(self.service.guidance()["external_skill_provider"])
         path.unlink()
@@ -243,7 +244,7 @@ class ContextFixture(unittest.TestCase):
     def test_guidance_rejects_invalid_tracked_provider_and_fences_changes(self):
         descriptor = self.root / ".agents/skill-provider.json"
         descriptor.parent.mkdir()
-        descriptor.write_bytes((REPOSITORY / ".agents/skill-provider.json").read_bytes())
+        descriptor.write_bytes((REPOSITORY / "tests/fixtures/wrapper-skill-provider.json").read_bytes())
         git(self.root, "add", ".")
         git(self.root, "commit", "-m", "external provider")
         descriptor.write_text('{"schema_version": 1}')
@@ -263,6 +264,15 @@ class ContextFixture(unittest.TestCase):
     def test_origin_mismatch_fails_closed(self):
         git(self.root, "remote", "set-url", "origin", "https://example.invalid/other.git")
         self.assertCode("FORBIDDEN", self.service.resolve)
+        git(self.root, "remote", "set-url", "origin", "https://github.com/atrinik/client.git")
+        self.assertCode("FORBIDDEN", self.service.resolve)
+
+    def test_manifest_root_is_this_repository_or_the_retired_wrapper(self):
+        self.assertEqual(self.service.resolve().coordinate.repository, "atrinik/mcp")
+        self.assertEqual(self.service.resolve().metadata["owner"], "atrinik/mcp")
+        # Snapshots taken before the move keep atrinik/atrinik at the root.
+        git(self.root, "remote", "set-url", "origin", "git@github.com:atrinik/atrinik.git")
+        self.assertEqual(self.service.resolve().coordinate.repository, "atrinik/atrinik")
 
     def test_every_manifest_component_resolves_and_content_is_shared(self):
         manifest = self.service.manifest()
@@ -270,7 +280,7 @@ class ContextFixture(unittest.TestCase):
             repository(self.root / checkout.path, checkout.repository)
         for component in manifest.components:
             if component.source != ".":
-                (self.root / component.checkout / component.source).mkdir(parents=True, exist_ok=True)
+                (self.root / manifest.checkout_for(component).path / component.source).mkdir(parents=True, exist_ok=True)
         for stack in manifest.stacks.values():
             for component in stack.components:
                 observed = self.service.resolve(stack.name, component.name)

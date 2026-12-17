@@ -1,6 +1,6 @@
 # Atrinik MCP information-access contract v1
 
-This directory is the versioned, wrapper-owned contract consumed by Atrinik MCP
+This directory is the versioned contract consumed by Atrinik MCP
 implementations and connector evaluations. It is not a production MCP server or
 project configuration.
 
@@ -17,7 +17,7 @@ project configuration.
 - `capabilities.json` is the reviewed build/configure/defer/reject and
   dependency decision matrix.
 
-Validate the machine contracts and focused tests from the wrapper root:
+Validate the machine contracts and focused tests from the repository root:
 
 ```sh
 python3 -m atrinik_workspace.mcp_contract validate

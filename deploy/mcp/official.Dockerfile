@@ -10,7 +10,7 @@ RUN python3 /builder/build_corpus.py --lock /builder/source-lock.json --destinat
 
 FROM ${PYTHON_IMAGE}
 ARG SOURCE_REVISION
-LABEL org.opencontainers.image.source="https://github.com/atrinik/atrinik" \
+LABEL org.opencontainers.image.source="https://github.com/atrinik/mcp" \
       org.opencontainers.image.revision="${SOURCE_REVISION}" \
       org.opencontainers.image.title="Atrinik public source MCP"
 RUN apt-get update && apt-get install -y --no-install-recommends git ripgrep ca-certificates \

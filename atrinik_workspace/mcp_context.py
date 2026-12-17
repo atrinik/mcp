@@ -1,6 +1,6 @@
 # Copyright 2026 The Atrinik Project
 # SPDX-License-Identifier: MIT
-"""Bounded, read-only workspace inspection shared by CLI and MCP consumers."""
+"""Bounded, read-only inspection of the manifest root and its component checkouts."""
 from __future__ import annotations
 
 import argparse
@@ -17,7 +17,6 @@ import subprocess
 import sys
 import threading
 import time
-from types import SimpleNamespace
 from typing import Any
 
 from .mcp_contract import (
@@ -25,10 +24,13 @@ from .mcp_contract import (
     read_regular, snapshot_fingerprint, validate_selector, _unique_object,
 )
 from .skill_provider import DESCRIPTOR_PATH, parse_provider
-from .model import Manifest, Paths, WorkspaceError, validate_name
-from .workspace import Workspace, _parse_worktree_porcelain
+from .manifest import Layout, Manifest, ManifestError, parse_worktree_porcelain, stack_profile, validate_name
 
 SCHEMA_VERSION = "atrinik.context/v1"
+# The repository that owns components.json at the corpus root. atrinik/atrinik
+# held it until the wrapper was retired; snapshots taken before the move still
+# have that checkout at the root, so it stays accepted.
+ROOT_REPOSITORIES = ("atrinik/mcp", "atrinik/atrinik")
 PROVIDER_VERSION = "1.1.0"
 MAX_BYTES = 262144
 _EXCLUDED = {".git", ".env", "workspace", "build", "credentials", "password", "secrets"}
@@ -147,8 +149,22 @@ def _text(data: bytes) -> str:
 def _name(value: str) -> str:
     try:
         return validate_name(value, "selector")
-    except WorkspaceError as error:
+    except ManifestError as error:
         raise ContractError("INVALID_ARGUMENT", "invalid selector") from error
+
+
+def _origins(repository: str) -> set[str]:
+    return {f"https://github.com/{repository}.git", f"https://github.com/{repository}",
+            f"git@github.com:{repository}.git", f"ssh://git@github.com/{repository}.git"}
+
+
+def _root_repository(root: Path) -> str:
+    """Name the manifest root's repository from its origin, among the approved owners."""
+    origin = _text(_git(root, "config", "--get", "remote.origin.url"))
+    for repository in ROOT_REPOSITORIES:
+        if origin in _origins(repository):
+            return repository
+    raise ContractError("FORBIDDEN", "repository origin does not match manifest")
 
 
 def _safe_read(root: Path, path: str, maximum: int = MAX_BYTES) -> bytes:
@@ -250,14 +266,9 @@ class ContextService:
         raw = _safe_read(self.root, "components.json")
         try:
             manifest = Manifest.from_value(json.loads(raw, object_pairs_hook=_unique_object))
-        except (ValueError, WorkspaceError, RecursionError) as error:
+        except (ValueError, RecursionError) as error:
             raise ContractError("INCOMPLETE", "manifest is invalid") from error
-        # Canonical profile validation is pure when retained_raw is supplied.
-        # Do not call Workspace.__init__, Paths.ensure, or resolve_profile here.
-        paths = Paths.discover(self.root)
-        if paths.workspace != self.root / "workspace":
-            raise ContractError("FORBIDDEN", "external workspace configuration requires explicit approval")
-        return manifest, paths, hashlib.sha256(raw).hexdigest()
+        return manifest, Layout(self.root), hashlib.sha256(raw).hexdigest()
 
     def manifest(self) -> Manifest:
         """Return a fresh canonical manifest without constructor or lease effects."""
@@ -266,22 +277,11 @@ class ContextService:
     def manifest_identity(self) -> str:
         return self._model()[2]
 
-    def _profile(self, manifest: Manifest, paths: Paths, name: str):
+    def _profile(self, manifest: Manifest, paths: Layout, name: str):
         _name(name)
-        raw = None if name in manifest.stacks else _safe_read(paths.profiles, name + ".json")
-        if raw is not None:
-            try:
-                original = json.loads(raw, object_pairs_hook=_unique_object)
-                for selector in original.get("components", {}).values():
-                    if isinstance(selector, dict) and selector.get("kind") == "path":
-                        with directory(Path(selector["value"])):
-                            pass
-            except (ValueError, TypeError, AttributeError, KeyError) as error:
-                raise ContractError("INCOMPLETE", "invalid profile source selection") from error
-        subject = SimpleNamespace(manifest=manifest, paths=paths)
         try:
-            return Workspace._load_profile_file(subject, name, False, retained_raw=raw)
-        except (WorkspaceError, KeyError, TypeError, ValueError) as error:
+            return stack_profile(manifest, name)
+        except ManifestError as error:
             raise ContractError("INCOMPLETE", "profile is invalid or unavailable") from error
 
     def _registry(self, root: Path):
@@ -292,8 +292,8 @@ class ContextService:
             if not block:
                 continue
             try:
-                records.extend(_parse_worktree_porcelain(block + b"\0\0"))
-            except (ValueError, WorkspaceError):
+                records.extend(parse_worktree_porcelain(block + b"\0\0"))
+            except ValueError:
                 records.append({"incomplete": "true", "record_identity": hashlib.sha256(block).hexdigest()})
         seen = set()
         duplicates = set()
@@ -337,15 +337,8 @@ class ContextService:
             raise ContractError("NOT_FOUND", "provider unavailable in selected stack")
         if selected:
             checkout = manifest.checkout_for(selected)
-            primary = paths.repositories / checkout.path
-            selector = selected_profile["components"][selected.name]
-            if selector["kind"] == "primary":
-                root = primary
-            elif selector["kind"] == "worktree":
-                root = paths.worktrees / checkout.name / selector["value"]
-            elif selector["kind"] == "path":
-                root = Path(selector["value"])
-            else:
+            primary = root = paths.repositories / checkout.path
+            if selected_profile["components"][selected.name]["kind"] != "primary":
                 raise ContractError("FORBIDDEN", "historical source selector unavailable")
             repository = checkout.repository
             metadata = {"profile": profile, "stack": stack.name, "component": selected.name,
@@ -355,7 +348,7 @@ class ContextService:
                         "requires": list(selected.requires)}
         else:
             primary = root = self.root
-            repository = "atrinik/atrinik"
+            repository = _root_repository(root)
             metadata = {"profile": profile, "stack": stack.name, "component": "atrinik", "checkout": "atrinik",
                         "source": ".", "owner": repository, "generation": "shared", "license": "MIT",
                         "roles": [], "build": "none", "requires": []}
@@ -379,8 +372,7 @@ class ContextService:
         if actual_top != str(root):
             raise ContractError("FORBIDDEN", "selected root is not a checkout root")
         origin = _text(_git(root, "config", "--get", "remote.origin.url"))
-        if origin not in {f"https://github.com/{repository}.git", f"https://github.com/{repository}",
-                          f"git@github.com:{repository}.git", f"ssh://git@github.com/{repository}.git"}:
+        if origin not in _origins(repository):
             raise ContractError("FORBIDDEN", "repository origin does not match manifest")
         head = _text(_git(root, "rev-parse", "--verify", "HEAD"))
         branch_raw = _text(_git(root, "rev-parse", "--abbrev-ref", "HEAD"))
@@ -463,18 +455,8 @@ class ContextService:
         if kind != "profiles":
             return self.registrations(kind, page_size, cursor)
         manifest, paths, digest = self._model()
+        # Profiles are the manifest's stacks; the retired wrapper's profile files are not read.
         names = set(manifest.stacks)
-        try:
-            with directory(paths.profiles) as fd:
-                for entry in os.scandir(fd):
-                    check_request()
-                    if entry.name.endswith(".json"):
-                        names.add(entry.name[:-5])
-                    if len(names) > 1000:
-                        raise ContractError("LIMIT_EXCEEDED", "profile registry exceeds limit")
-        except ContractError as error:
-            if error.code != "NOT_FOUND":
-                raise
         rows = []
         for name in sorted(names):
             if name_prefix is not None and not name.startswith(name_prefix):

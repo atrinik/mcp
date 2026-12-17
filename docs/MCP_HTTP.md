@@ -20,7 +20,7 @@ The initial `linux/amd64` image was built from wrapper commit
 the seven-tool smoke test passed for this exact digest. Replace the example
 hostname with the public deployment hostname:
 
-From the wrapper checkout, start with two commands:
+From a checkout of this repository, start with two commands:
 
 ```sh
 export MCP_DOMAIN=mcp.example.invalid MCP_IMAGE=ghcr.io/atrinik/atrinik-mcp@sha256:e1e8880cc80979813e9ef39fcfe4b6568a7cab48124bbf3b0f02f72b327c4618

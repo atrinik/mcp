@@ -55,7 +55,8 @@ def smoke(image):
         send('resources/list', {})
         catalog = send('tools/call', {'name':'context_describe', 'arguments':{'profile':'default'}})
         assert catalog['structuredContent']['data']['items']
-        guidance = send('tools/call', {'name':'context_guidance','arguments':{}})
+        # A component's guidance: the pinned manifest root need not carry AGENTS.md.
+        guidance = send('tools/call', {'name':'context_guidance','arguments':{'profile':'default','component':'client'}})
         uri = guidance['structuredContent']['data']['resources'][0]['uri']
         contents = send('resources/read', {'uri':uri})['contents']
         assert contents and contents[0]['text']
