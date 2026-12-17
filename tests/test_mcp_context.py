@@ -160,7 +160,7 @@ class ContextFixture(unittest.TestCase):
         page = self.service.list_profiles()
         self.assertFalse(page["incomplete"])
         self.assertEqual([row["name"] for row in page["items"]], ["classic", "default"])
-        self.assertCode("INCOMPLETE", lambda: self.service.describe("custom"))
+        self.assertCode("NOT_FOUND", lambda: self.service.describe("custom"))
 
     def test_cancelled_and_detached_observations(self):
         event = threading.Event()

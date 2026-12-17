@@ -29,7 +29,9 @@ from .manifest import Layout, Manifest, ManifestError, parse_worktree_porcelain,
 SCHEMA_VERSION = "atrinik.context/v1"
 # The repository that owns components.json at the corpus root. atrinik/atrinik
 # held it until the wrapper was retired; snapshots taken before the move still
-# have that checkout at the root, so it stays accepted.
+# have that checkout at the root, so it stays accepted. Drop atrinik/atrinik
+# once Services serves only atrinik/mcp-rooted snapshots (zoey-home-lab
+# docs/atrinik-mcp.md, "Source repository: atrinik/mcp").
 ROOT_REPOSITORIES = ("atrinik/mcp", "atrinik/atrinik")
 PROVIDER_VERSION = "1.1.0"
 MAX_BYTES = 262144
@@ -279,6 +281,8 @@ class ContextService:
 
     def _profile(self, manifest: Manifest, paths: Layout, name: str):
         _name(name)
+        if name not in manifest.stacks:
+            raise ContractError("NOT_FOUND", "profile unavailable")
         try:
             return stack_profile(manifest, name)
         except ManifestError as error:

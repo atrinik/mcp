@@ -72,6 +72,13 @@ class ManifestTests(unittest.TestCase):
                 client="classic-client"),
             "provider lacks role": lambda raw: raw["stacks"]["default"]["providers"].update(client="server"),
             "missing provider": lambda raw: component(raw, "client").update(requires=["nonexistent-role"]),
+            "generation not a string": lambda raw: component(raw, "client").update(generation=[]),
+            "checkout generation not a string": lambda raw: checkout("client")(raw).update(generation=[]),
+            "build not a string": lambda raw: component(raw, "client").update(build={}),
+            "build_by_stack not a string": lambda raw: component(raw, "client").update(
+                build_by_stack={"default": []}),
+            "stack generation not a string": lambda raw: raw["stacks"]["default"].update(generation=[]),
+            "provider not a string": lambda raw: raw["stacks"]["default"]["providers"].update(client=[]),
             "cycle": lambda raw: (component(raw, "protocol").update(requires=["client"]),
                                   component(raw, "client").update(requires=["protocol"])),
         }

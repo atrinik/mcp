@@ -4,8 +4,13 @@ Read-only Atrinik source-context MCP server and the component manifest.
 
 ## Map
 
-- `components.json`: the component manifest. The home-lab refresh job and the
-  server both read it from this repository's `main`.
+- `components.json`: the component manifest. The server reads it at the
+  corpus root, a checkout of this repository: in the Services deployment the
+  home-lab refresh job clones this repository's `main` there.
+  The published image's own corpus pins the root at
+  `deploy/mcp/source-lock.json` `root.commit`, so a change to
+  `components.json` reaches that baked corpus only after a follow-up commit
+  moves the pin past it (a commit cannot pin itself).
 - `atrinik_workspace/`: server code (Python 3.11+, standard library only).
   `manifest.py` reads the manifest and Git worktree inventories; `mcp_*.py`
   are the context service, search, transports and contract.

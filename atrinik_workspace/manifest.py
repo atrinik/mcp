@@ -158,7 +158,7 @@ class Manifest:
             if not isinstance(repository, str) or not (
                     REPOSITORY_PATTERN.fullmatch(repository) or repository == TRANSFERRED_REPOSITORIES.get(name)):
                 raise ManifestError(f"{context}.repository is not an approved GitHub repository")
-            if raw["generation"] not in GENERATIONS:
+            if not isinstance(raw["generation"], str) or raw["generation"] not in GENERATIONS:
                 raise ManifestError(f"{context}.generation is invalid")
             rows.append(Checkout(name, repository, _branch(raw["branch"], f"{context}.branch"),
                                  validate_name(raw["path"], f"{context}.path"), raw["generation"],
@@ -182,7 +182,7 @@ class Manifest:
             checkout = by_checkout.get(validate_name(raw["checkout"], f"{context}.checkout"))
             if checkout is None:
                 raise ManifestError(f"{context}.checkout names an unknown checkout")
-            if raw["generation"] != checkout.generation:
+            if not isinstance(raw["generation"], str) or raw["generation"] != checkout.generation:
                 raise ManifestError(f"{context}.generation does not match its checkout")
             includes = raw.get("source_includes", [])
             if not isinstance(includes, list):
@@ -190,9 +190,11 @@ class Manifest:
             for include in includes:
                 _source(include, f"{context}.source_includes")
             build_by_stack = raw.get("build_by_stack", {})
-            if (raw["build"] not in BUILD_KINDS or not isinstance(build_by_stack, dict)
+            if (not isinstance(raw["build"], str) or raw["build"] not in BUILD_KINDS
+                    or not isinstance(build_by_stack, dict)
                     or not set(build_by_stack) <= set(STACK_GENERATIONS)
-                    or any(kind not in BUILD_KINDS for kind in build_by_stack.values())):
+                    or any(not isinstance(kind, str) or kind not in BUILD_KINDS
+                           for kind in build_by_stack.values())):
                 raise ManifestError(f"{context}.build is invalid")
             provides = _names(raw["provides"], f"{context}.provides")
             if not provides:
@@ -212,7 +214,7 @@ class Manifest:
     def _stack(name: str, raw: Any, by_name: dict[str, Component]) -> Stack:
         context = f"stacks.{name}"
         raw = _keys(raw, {"generation", "components", "providers"}, context)
-        if raw["generation"] != STACK_GENERATIONS[name]:
+        if not isinstance(raw["generation"], str) or raw["generation"] != STACK_GENERATIONS[name]:
             raise ManifestError(f"{context}.generation must be {STACK_GENERATIONS[name]}")
         members = _names(raw["components"], f"{context}.components", by_name)
         if not isinstance(raw["providers"], dict):
@@ -220,7 +222,7 @@ class Manifest:
         providers: dict[str, Component] = {}
         for role, component in raw["providers"].items():
             validate_name(role, f"{context}.providers role")
-            if component not in members or role not in by_name[component].provides:
+            if not isinstance(component, str) or component not in members or role not in by_name[component].provides:
                 raise ManifestError(f"{context}.providers.{role} must name a stack component providing it")
             providers[role] = by_name[component]
         for member in members:
