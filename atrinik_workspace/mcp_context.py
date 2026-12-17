@@ -27,12 +27,10 @@ from .skill_provider import DESCRIPTOR_PATH, parse_provider
 from .manifest import Layout, Manifest, ManifestError, parse_worktree_porcelain, stack_profile, validate_name
 
 SCHEMA_VERSION = "atrinik.context/v1"
-# The repository that owns components.json at the corpus root. atrinik/atrinik
-# held it until the wrapper was retired; snapshots taken before the move still
-# have that checkout at the root, so it stays accepted. Drop atrinik/atrinik
-# once Services serves only atrinik/mcp-rooted snapshots (zoey-home-lab
-# docs/atrinik-mcp.md, "Source repository: atrinik/mcp").
-ROOT_REPOSITORIES = ("atrinik/mcp", "atrinik/atrinik")
+# The repository that owns components.json at the corpus root. The retired
+# atrinik/atrinik wrapper held it until 2026-12; Services has served only
+# atrinik/mcp-rooted snapshots since, so a wrapper root is no longer accepted.
+ROOT_REPOSITORIES = ("atrinik/mcp",)
 PROVIDER_VERSION = "1.1.0"
 MAX_BYTES = 262144
 _EXCLUDED = {".git", ".env", "workspace", "build", "credentials", "password", "secrets"}

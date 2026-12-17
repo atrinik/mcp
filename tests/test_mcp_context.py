@@ -267,12 +267,12 @@ class ContextFixture(unittest.TestCase):
         git(self.root, "remote", "set-url", "origin", "https://github.com/atrinik/client.git")
         self.assertCode("FORBIDDEN", self.service.resolve)
 
-    def test_manifest_root_is_this_repository_or_the_retired_wrapper(self):
+    def test_manifest_root_is_this_repository_only(self):
         self.assertEqual(self.service.resolve().coordinate.repository, "atrinik/mcp")
         self.assertEqual(self.service.resolve().metadata["owner"], "atrinik/mcp")
-        # Snapshots taken before the move keep atrinik/atrinik at the root.
+        # The retired atrinik/atrinik wrapper is no longer an accepted root.
         git(self.root, "remote", "set-url", "origin", "git@github.com:atrinik/atrinik.git")
-        self.assertEqual(self.service.resolve().coordinate.repository, "atrinik/atrinik")
+        self.assertCode("FORBIDDEN", self.service.resolve)
 
     def test_every_manifest_component_resolves_and_content_is_shared(self):
         manifest = self.service.manifest()
