@@ -8,10 +8,10 @@ profiles, worktrees or runtime state.
 
 The corpus root is a checkout of this repository (`atrinik/mcp`), which owns
 `components.json`; each component checkout sits under it at its manifest path.
-A root with any other origin, including the retired `atrinik/atrinik`
-wrapper, is refused. Profiles are the manifest's
-two stacks, `default` and `classic`, with every component at its primary
-checkout. Profile files from the retired `./atrinik` CLI are not read.
+A root with any other origin, including the retired `atrinik/atrinik` wrapper,
+is refused. Profiles are the manifest's two stacks, `default` and `classic`,
+with every component at its primary checkout. Profile files from the retired
+`./atrinik` CLI are not read.
 
 ## Docker quickstart for Codex
 
